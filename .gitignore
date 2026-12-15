@@ -1,0 +1,8 @@
+*-backups/
+.history/
+_avast_/
+_to_delete/
+*.lck
+fp-info-cache
+tmp*.rpt
+temp-freerouting.dsn

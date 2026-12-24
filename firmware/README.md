@@ -22,12 +22,12 @@ The SF-8000 is a cartridge for the Sega SC-3000 that recreates the SF-7000 "Supe
 
 ## Flashing
 
-Hold BOOT on the WeAct module, plug in the USB cable and copy the `.uf2` that matches your PCB (`SF8000_v27_pcb04.uf2` or `SF8000_v27_pcb05.uf2`) to the RP2350 drive. A build for the wrong PCB does not work (for example "microSD not readable").
+See the main [README](../README.md#flashing-the-firmware): copy `arduino/SF8000_vXX_pcb05.uf2` to the RP2350 drive (BOOT button), or drag it onto `tools/sf8000_flash.bat`. Only PCB v0.5 is supported from v35 on.
 
 To build it yourself with the Arduino IDE (arduino-pico core):
 - board *WeAct Studio RP2350B Core Board*, *CPU Speed* 250 MHz, *Optimize* -O2;
 - library **Adafruit SSD1306** (installs Adafruit GFX and BusIO too);
-- choose the PCB in `board.h` (`SF8000_PCB` 4 or 5) or pass `-DSF8000_PCB=5`.
+- choose the PCB in `board.h` (`SF8000_PCB` 4 or 5) or pass `-DSF8000_PCB=5` (5 is the default).
 
 `ipl_builtin.h` contains the SF-7000 IPL generated from your own dump: it is Sega software, keep it for personal use and do not redistribute it. If `ipl.rom` is on the microSD, that one is used.
 

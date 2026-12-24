@@ -6,7 +6,7 @@
  */
 #pragma once
 #ifndef SF8000_PCB
-#define SF8000_PCB 4
+#define SF8000_PCB 5
 #endif
 
 #if SF8000_PCB == 4

@@ -6,3 +6,10 @@ _to_delete/
 fp-info-cache
 tmp*.rpt
 temp-freerouting.dsn
+# Sega software: never commit (generated locally from your own dumps)
+ipl.rom
+ipl_builtin.h
+firmware/arduino/SF8000_test/images.h
+*.sf7
+*.sf
+*.dsk

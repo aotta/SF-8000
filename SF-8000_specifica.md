@@ -349,3 +349,5 @@ Molti dischi SF-7000 in circolazione sono fatti con floader (github.com/fabiodl/
   - stesse 22 dita con passo 3,18.
 
   Nella v0.5: contorno largo 72,0 mm su tutta l'altezza, con le dita in posizione invariata rispetto ai bordi della SD-1000. Il bordo sinistro sta a 35,89 mm dal centro delle dita e il destro a 36,11 mm. Da ricontrollare la microSD (J4), che si inserisce dal bordo sinistro: va riallineata al nuovo bordo.
+
+**Firmware v41 (24/12/2026), pubblicazione.** Per pubblicare la repo senza software Sega l'IPL non è più incorporato (`ipl_builtin.h` eliminato, anche dalla storia di git, insieme agli UF2 vecchi, a `SF8000_test/images.h` e a `test/dump.txt`): si legge solo da `ipl.rom` (8192 byte) nella radice della microSD. Senza `ipl.rom` il menu mostra "No ipl.rom: cartridges only", la voce "SF-7000" sparisce e scegliere un disco lascia nel menu; le cartucce funzionano. All'accensione, senza IPL, si apre sempre il menu anche con `menu = 0`. README in inglese, licenza MIT.

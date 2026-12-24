@@ -29,13 +29,13 @@ To build it yourself with the Arduino IDE (arduino-pico core):
 - library **Adafruit SSD1306** (installs Adafruit GFX and BusIO too);
 - choose the PCB in `board.h` (`SF8000_PCB` 4 or 5) or pass `-DSF8000_PCB=5` (5 is the default).
 
-`ipl_builtin.h` contains the SF-7000 IPL generated from your own dump: it is Sega software, keep it for personal use and do not redistribute it. If `ipl.rom` is on the microSD, that one is used.
+The SF-7000 IPL is not built in (from v41): it is read from `ipl.rom` (8192 bytes) in the root of the microSD. Without it only cartridge ROMs can be started. `SF8000_test` needs an `images.h` generated with `make_images.py` from your own IPL and disk dumps (not included).
 
 ## microSD (FAT32)
 
 - `*.sf7`, `*.sf` (writable) and `*.dsk` (read only) disk images, also in subfolders;
 - `*.rom`, `*.bin`, `*.sc`, `*.sg` cartridge ROMs;
-- `ipl.rom` (optional, 8192 bytes);
+- `ipl.rom` (8192 bytes, needed for the SF-7000 mode);
 - `config.ini` (optional), one `key = value` per line:
 
 | Key | Meaning |

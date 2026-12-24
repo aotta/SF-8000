@@ -5,7 +5,8 @@
  * Optimize -O2. Libraries: Adafruit SSD1306 (with Adafruit GFX and BusIO).
  *
  * microSD (FAT32), in the root folder:
- *   ipl.rom          SF-7000 IPL (8192 bytes)           -> optional: one is already built in
+ *   ipl.rom          SF-7000 IPL (8192 bytes, Sega)     -> needed for the SF-7000 mode (disks);
+ *                    without it only cartridges (ROMs) can be started
  *   *.sf7 *.sf *.dsk disk images (40 tracks x 16 sectors x 256 bytes; .dsk read only),
  *                    also in subfolders: <-/-> scroll through "..", the folders and the images,
  *                    CR on a folder enters it, on ".." goes up
@@ -51,7 +52,6 @@
 #include "bus.h"
 #include "src/sf7k_disk.h"
 #include "src/sf7k_boot.h"
-#include "ipl_builtin.h"
 #include "menu_rom.h"
 #include "src/sf7k_menu.h"
 #include "hardware/structs/ioqspi.h"
@@ -77,7 +77,7 @@ static inline void sd_busy(void)
     if (led_motor_mode == LED_SD) digitalWrite(PIN_LED_MOTOR, HIGH);   /* on during the (blocking) access */
 }
 static char sd_state[64] = "not started yet";
-#define FW_VERSION "40"
+#define FW_VERSION "41"
 /* text after "SF-8000" in the title of the on-screen menu (up to 13 characters, ROM $7FE1) */
 static void menu_title(uint8_t *rom)
 {
@@ -116,6 +116,7 @@ static int cart_ram8000 = -1;                         /* -1 = automatic (ROMs up
 static char cart_ram32k[256];                         /* config.ini: ROMs with 32 KB of linear RAM */
 /* on-screen menu */
 static bool menu_active;                              /* the running cartridge is the menu */
+static bool ipl_ok;                                   /* ipl.rom read from the microSD */
 static bool menu_error;                               /* the menu shows the microSD error page */
 static bool menu_at_boot = true;                      /* config.ini: menu = 0 to boot as before */
 static bool menu_has_sf;                              /* entry "SF-7000: disk" (a disk is in drive 0) */
@@ -505,13 +506,16 @@ static bool start_sd(void)
     /* the error screen (menu ROM) runs from disk_buf[0], which the disk mounting below
        overwrites: the Z80 must stop first, or it crashes (DI + HALT) and never takes the reset */
     if (menu_error) hold_bus();
-    const char *ipl_src = "built-in";
+    /* the SF-7000 IPL is Sega software and is not built in: it is read from ipl.rom */
+    const char *ipl_src = "missing";
+    ipl_ok = false;
     sd_busy(); File f = SDFS.open("/ipl.rom", "r");
-    if (f) {                                  /* ipl.rom on the SD takes precedence */
-        if (f.size() == sizeof g_ipl && f.read(g_ipl, sizeof g_ipl) == sizeof g_ipl) ipl_src = "ipl.rom";
-        else memcpy(g_ipl, ipl_builtin, sizeof g_ipl);
+    if (f) {
+        if (f.size() == sizeof g_ipl && f.read(g_ipl, sizeof g_ipl) == sizeof g_ipl) { ipl_ok = true; ipl_src = "ipl.rom"; }
+        else ipl_src = "ipl.rom: wrong size";
         f.close();
     }
+    if (!ipl_ok) memset(g_ipl, 0, sizeof g_ipl);
     static char last[3 * PATH_LEN + 16], ini[8192];
     char *pl = read_small("/last.txt", last, sizeof last), *pi = read_small("/config.ini", ini, sizeof ini);
     apply_oled_config(pi);
@@ -559,7 +563,7 @@ static bool start_sd(void)
         go_up();
     }
     scan_dir(cur_dir);
-    snprintf(sd_state, sizeof sd_state, "ok, IPL %s, D0 = %.36s", ipl_src, mounted_path[0][0] ? mounted_path[0] : "(empty)");
+    snprintf(sd_state, sizeof sd_state, "ok, IPL %.20s, D0 = %.24s", ipl_src, mounted_path[0][0] ? mounted_path[0] : "(empty)");
     return true;
 }
 
@@ -634,8 +638,16 @@ static bool start_cart(const char *path)
     return true;
 }
 /* double RESET (or disk inserted): back to the SF-7000 with the previous disks */
+static void start_menu(bool splash);
+static void menu_publish(void);
 static void leave_cart(void)
 {
+    if (!ipl_ok) {                                   /* no ipl.rom: the SF-7000 cannot start */
+        Serial.println("no ipl.rom on the microSD: SF-7000 mode not available");
+        status("no ipl.rom on microSD", 3000);
+        if (menu_active) { menu_publish(); sf7k_menu_done(g_ram); } else start_menu(false);
+        return;
+    }
     hold_bus();
     cart_path[0] = 0; menu_active = false; g_cart_next = 0;
     last_rom[0] = 0;                                 /* the last choice is now a disk */
@@ -686,7 +698,8 @@ static void menu_get(void *ctx, int i, const char **name, uint8_t *type)
 static void menu_publish(void)
 {
     char st[40];
-    if (mounted_path[0][0]) snprintf(st, sizeof st, "Drive 0: %.30s", base_name(mounted_path[0]));
+    if (!ipl_ok) snprintf(st, sizeof st, "No ipl.rom: cartridges only");
+    else if (mounted_path[0][0]) snprintf(st, sizeof st, "Drive 0: %.30s", base_name(mounted_path[0]));
     else snprintf(st, sizeof st, "No disk in drive 0");
     sf7k_menu_publish(g_ram, cur_dir, st, n_ents + (menu_has_rom ? 1 : 0) + (menu_has_sf ? 1 : 0), menu_page, menu_get, NULL);
 }
@@ -704,7 +717,7 @@ static void start_menu(bool splash)
     memset(&dbl, 0, sizeof dbl);
     cart_path[0] = 0;
     menu_active = true;
-    menu_has_sf = mounted_path[0][0] != 0;
+    menu_has_sf = ipl_ok && mounted_path[0][0] != 0;
     menu_has_rom = last_rom[0] != 0;
     menu_page = 0;
     sel_idx = -1;
@@ -998,7 +1011,7 @@ void setup()
     }
     Serial.printf("OLED: %s\n", oled_ok ? "found at 0x3C" : "NOT found");
 
-    memcpy(g_ipl, ipl_builtin, sizeof g_ipl);    /* IPL available even without ipl.rom on the SD */
+    memset(g_ipl, 0, sizeof g_ipl);              /* filled from ipl.rom on the microSD */
     memset(&g_io, 0, sizeof g_io);
     g_io.now_us = now_us_cb;
     g_io.fdc.defer_cmd = true;      /* FDC commands start from core 0 (fdc_service), not inside the bus cycle */
@@ -1026,7 +1039,7 @@ void setup()
     status(s);
     bool was_error = menu_error;
     menu_error = false;
-    if (sd_ok && (menu_at_boot || was_error)) start_menu(!was_error); /* at power-on the on-screen menu */
+    if (sd_ok && (menu_at_boot || was_error || !ipl_ok)) start_menu(!was_error); /* at power-on the on-screen menu */
     else if (!cart_boot[0] || !start_cart(cart_boot))
         g_cmd = CMD_RESET;              /* core 1 switches to the stub: the Z80 starts from the IPL */
     digitalWrite(PIN_LED_DISK, LOW);

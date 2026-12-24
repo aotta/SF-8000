@@ -33,6 +33,7 @@ Everything is done by a single **WeAct RP2350B** module that answers the Z80 bus
 - **Serial port** (8251 on a 3.3 V TTL FTDI header) at any baud rate.
 - **0.91" OLED display**, two LEDs and an optional **buzzer that plays the floppy drive sounds** (motor spin-up and head steps, like FlashFloppy).
 - Error page on screen if the microSD is missing; the menu starts by itself when a card is inserted.
+- No Sega code inside: the SF-7000 IPL is read from `ipl.rom` on the microSD.
 - Printable **3D shell** in the style of the original Sega cartridges.
 
 ## Gallery
@@ -95,22 +96,22 @@ The printable shell is in [`shell`](shell): `sf8000_top.stl` and `sf8000_bottom.
 
 ## Flashing the firmware
 
-The ready-made firmware is [`firmware/arduino/SF8000_v40_pcb05.uf2`](firmware/arduino) (or the newest `SF8000_vXX_pcb05.uf2`).
+The ready-made firmware is [`firmware/arduino/SF8000_v41_pcb05.uf2`](firmware/arduino) (or the newest `SF8000_vXX_pcb05.uf2`).
 
 **First time:** hold the **BOOT** button of the WeAct module, plug the USB-C cable into the PC and release it. A drive called `RP2350` appears: copy the `.uf2` file onto it. The module restarts by itself.
 
-**Updates with the shell closed (Windows):** use [`firmware/tools/sf8000_flash.bat`](firmware/tools). Keep `sf8000_flash.bat` and `sf8000_flash.ps1` in the same folder, connect the cartridge by USB and drag the `.uf2` file onto `sf8000_flash.bat`. The script finds the cartridge's serial port, opens it at 1200 baud (which reboots the RP2350 into its bootloader), waits for the `RP2350` drive and copies the file. Close the Arduino Serial Monitor or any terminal first. You can also give the port by hand: `sf8000_flash.bat COM7 SF8000_v40_pcb05.uf2`.
+**Updates with the shell closed (Windows):** use [`firmware/tools/sf8000_flash.bat`](firmware/tools). Keep `sf8000_flash.bat` and `sf8000_flash.ps1` in the same folder, connect the cartridge by USB and drag the `.uf2` file onto `sf8000_flash.bat`. The script finds the cartridge's serial port, opens it at 1200 baud (which reboots the RP2350 into its bootloader), waits for the `RP2350` drive and copies the file. Close the Arduino Serial Monitor or any terminal first. You can also give the port by hand: `sf8000_flash.bat COM7 SF8000_v41_pcb05.uf2`.
 
 The cartridge can be connected by USB while it is in the SC-3000: D1 prevents the USB from powering the computer.
 
 ## Preparing the microSD
 
-Use a card formatted **FAT32**. Everything is optional except the disk images and ROMs you want to use.
+Use a card formatted **FAT32**. Besides your disk images and ROMs you need the SF-7000 IPL (see [The IPL ROM](#the-ipl-rom)).
 
 ```
 /                       root of the microSD
 ├── config.ini          options (see below) – optional
-├── ipl.rom             SF-7000 IPL, 8192 bytes – optional, a copy is built in
+├── ipl.rom             SF-7000 IPL, 8192 bytes – needed for disks (see below)
 ├── last.txt            written by the cartridge: last disks / cartridge used
 ├── Disk BASIC.sf7      disk images and ROMs can stay in the root…
 ├── Games/              …or in any folder and subfolder
@@ -120,6 +121,12 @@ Use a card formatted **FAT32**. Everything is optional except the disk images an
     ├── Flicky.sg
     └── BASIC Level III B.sc
 ```
+
+### The IPL ROM
+
+The SF-7000 boots from an 8 KB ROM, the **IPL** (Initial Program Loader). It is Sega software, so it is **not** included in this project: copy your own dump to the root of the microSD as **`ipl.rom`** (exactly 8192 bytes). A disassembly and technical notes are on SMS Power: [SF-7000 IPL](https://www.smspower.org/Development/SF-7000IPL).
+
+Without `ipl.rom` the cartridge still works in cartridge mode: the menu shows "No ipl.rom: cartridges only" and disk images cannot be booted.
 
 **Supported files**
 
@@ -132,7 +139,7 @@ Use a card formatted **FAT32**. Everything is optional except the disk images an
 - Folders are shown first, then files, both in alphabetical order (case-insensitive). Up to 128 entries per folder; full paths up to about 190 characters.
 - Hidden files (starting with `.`) and `System Volume Information` are skipped.
 - To boot, the SF-7000 needs a **system disk** in drive 0 (for example Disk BASIC). If no disk was chosen before, the cartridge picks `default0` from `config.ini`, otherwise the first disk with "BASIC" in its name, otherwise the first system disk it finds.
-- `config.ini` and `last.txt` must be in the root. A sample `config.ini` with all options is in [`firmware/config.ini`](firmware/config.ini).
+- `ipl.rom`, `config.ini` and `last.txt` must be in the root. A sample `config.ini` with all options is in [`firmware/config.ini`](firmware/config.ini).
 
 ## Using the cartridge
 
@@ -162,7 +169,7 @@ Icons show the type of each entry: folder, floppy disk, chip (ROM), `..` (parent
 - **SF-7000: *disk name*** – go back to the SF-7000 and boot again the disk that is already in drive 0.
 - **Last: *ROM name*** – start the last cartridge again with one key.
 
-The top line shows the firmware version (`AO v.40`), the bottom line the current status.
+The top line shows the firmware version (`AO v.41`), the bottom line the current status.
 
 ### Hotkeys (SC-3000 keyboard)
 
@@ -310,4 +317,4 @@ Designed by **Andrea Ottaviani**, 2026. Inspired by the FEN by Fabio Della Liber
 
 This project is released under the [MIT licence](LICENSE).
 
-The SF-7000 IPL included in `firmware/arduino/SF8000/ipl_builtin.h` (and therefore in the `.uf2` files) is © Sega and is **not** covered by the MIT licence; it is there only so that the cartridge works out of the box. An `ipl.rom` on the microSD always takes precedence. SEGA, SC-3000, SG-1000 and SF-7000 are trademarks of Sega Corporation; this project is not affiliated with Sega.
+No Sega software is included in this repository or in the `.uf2` files: the SF-7000 IPL and the disk images must come from your own dumps. SEGA, SC-3000, SG-1000 and SF-7000 are trademarks of Sega Corporation; this project is not affiliated with Sega.

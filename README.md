@@ -2,6 +2,8 @@
 
 The SF-8000 is a cartridge for the **Sega SC-3000** that recreates the **Sega SF-7000 "Super Control Station"**: 64 KB of RAM with the IPL, the µPD765 floppy controller with a 3" drive, the 8251 serial port and the 8255. Disk images live on a microSD card. The same cartridge also runs SC-3000 / SG-1000 cartridge ROMs from the microSD and has its own on-screen menu.
 
+Designed by Andrea Ottaviani, 2026. Inspired by the FEN by Fabio Della Libera and based on the author's SD-1000 cartridge; the on-screen menu is derived from the SD-1000 menu.
+
 Everything is done by a single **WeAct RP2350B** module that answers the Z80 bus directly: there is no CPLD, no RAM chip and no real floppy controller on the board.
 
 <p align="center">
